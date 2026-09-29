@@ -524,6 +524,7 @@ class ICLoraPipeline:
         (ctx_p,) = self.prompt_encoder(
             [prompt],
             enhance_first_prompt=enhance_prompt,
+            enhance_prompt_seed=seed,
             enhance_static_cache=enhance_static_cache,
             enhance_prompt_image=enhance_prompt_image,
         )
