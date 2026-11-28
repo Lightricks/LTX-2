@@ -597,10 +597,14 @@ def assert_resolution(height: int, width: int, is_two_stage: bool, *, divisor: i
     if divisor is None:
         divisor = 64 if is_two_stage else 32
     if height % divisor != 0 or width % divisor != 0:
+        suggested_height, suggested_width = (
+            max(divisor, (dimension + divisor // 2) // divisor * divisor) for dimension in (height, width)
+        )
         raise ValueError(
             f"Resolution ({height}x{width}) is not divisible by {divisor}. "
             f"For {'two-stage' if is_two_stage else 'one-stage'} pipelines, "
-            f"height and width must be multiples of {divisor}."
+            f"height and width must be multiples of {divisor}. "
+            f"Try {suggested_height}x{suggested_width} (height x width)."
         )
 
 
