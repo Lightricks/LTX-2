@@ -25,7 +25,7 @@ from ltx_core.components.diffusion_steps import EulerDiffusionStep
 from ltx_core.components.guiders import MultiModalGuider, MultiModalGuiderParams
 from ltx_core.components.noisers import GaussianNoiser
 from ltx_core.components.patchifiers import AudioPatchifier, VideoLatentPatchifier
-from ltx_core.components.schedulers import LTX2Scheduler
+from ltx_core.components.schedulers import MAX_SHIFT_ANCHOR, LTX2Scheduler
 from ltx_core.conditioning.types.latent_cond import AudioConditionByLatentIndex, VideoConditionByLatentIndex
 from ltx_core.conditioning.types.mask_cond import VideoConditionByMask
 from ltx_core.conditioning.types.reference_audio_cond import AudioConditionByReferenceLatent
@@ -732,6 +732,12 @@ class ValidationRunner:
             audio_state=audio_state,
             video_clean=video_clean,
             audio_clean=audio_clean,
+            # Match training, where reference conditioning is appended after sigma sampling.
+            video_token_count=(
+                video_tools.patchifier.get_token_count(video_tools.target_shape)
+                if video_tools is not None and not video_frozen
+                else MAX_SHIFT_ANCHOR
+            ),
             video_frozen=video_frozen,
             audio_frozen=audio_frozen,
             v_ctx_pos=v_ctx_pos,
@@ -910,6 +916,7 @@ class ValidationRunner:
         video_clean: LatentState | None,
         audio_clean: LatentState | None,
         *,
+        video_token_count: int,
         video_frozen: bool,
         audio_frozen: bool,
         v_ctx_pos: Tensor,
@@ -925,7 +932,10 @@ class ValidationRunner:
         sigmas = (
             torch.tensor([1.0, 0.0], device=device, dtype=torch.float32)
             if cfg.inference_steps == 1
-            else LTX2Scheduler().execute(steps=cfg.inference_steps).to(device).float()
+            else LTX2Scheduler()
+            .execute(steps=cfg.inference_steps, default_number_of_tokens=video_token_count)
+            .to(device)
+            .float()
         )
         stepper = EulerDiffusionStep()
         num_blocks = self._transformer_num_blocks(transformer)
