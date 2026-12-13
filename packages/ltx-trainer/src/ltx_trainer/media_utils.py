@@ -186,8 +186,8 @@ def save_video(
         audio: Optional audio tensor of shape [C, samples] or [samples, C] in range [-1, 1]
         audio_sample_rate: Sample rate for the audio (required if audio is provided)
         video_format: Explicit layout of ``video_tensor``, either ``"CFHW"`` or ``"FCHW"``.
-            When ``None`` (default), the layout is auto-detected using a heuristic that only
-            works when ``shape[1] > 3`` — the ambiguous ``[C=3, F=3, H, W]`` / ``[F=3, C=3, H, W]``
+            When ``None`` (default), the layout is inferred from the RGB channel dimension.
+            The ambiguous ``[C=3, F=3, H, W]`` / ``[F=3, C=3, H, W]``
             case requires passing this argument explicitly.
     """
     output_path = Path(output_path)
@@ -232,14 +232,14 @@ def _prepare_video_array(
 ) -> np.ndarray:
     """Convert video tensor to [F, H, W, C] uint8 numpy array.
     If ``video_format`` is provided, it is trusted. Otherwise, the layout is auto-detected
-    using a heuristic that only fires when ``shape[0] == 3 and shape[1] > 3`` (CFHW). The
+    as CFHW when only the first dimension has size 3. The
     ambiguous ``[C=3, F=3, H, W]`` / ``[F=3, C=3, H, W]`` case cannot be disambiguated and
     defaults to the FCHW interpretation — callers must pass ``video_format`` explicitly for
     3-frame CFHW tensors.
     """
     if video_format == "CFHW":
         video_tensor = video_tensor.permute(1, 0, 2, 3)  # [C, F, H, W] -> [F, C, H, W]
-    elif video_format is None and video_tensor.shape[0] == 3 and video_tensor.shape[1] > 3:
+    elif video_format is None and video_tensor.shape[0] == 3 and video_tensor.shape[1] != 3:
         video_tensor = video_tensor.permute(1, 0, 2, 3)
 
     # Normalize to [0, 255] uint8
