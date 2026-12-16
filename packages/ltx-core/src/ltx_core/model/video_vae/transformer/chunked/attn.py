@@ -34,6 +34,10 @@ from ltx_core.model.video_vae.transformer.attention import (
     NeighborhoodAttention3D,
     natten_available,
 )
+from ltx_core.model.video_vae.transformer.chunked.triton_attn import (
+    fused_chunked_residual_attn,
+    triton_chunked_attn_available,
+)
 from ltx_core.model.video_vae.transformer.rope_math import (
     h_positions,
     rot_abs_axis_impl,
@@ -882,6 +886,19 @@ def chunked_with_keyframes(
     return x, keyframe_x
 
 
+def _chunked_eager_fallback(
+    x: torch.Tensor,
+    attn: NeighborhoodAttention3D,
+    norm: nn.RMSNorm,
+    scale: torch.Tensor,
+    shift: torch.Tensor,
+) -> torch.Tensor:
+    packed = _pack_residual_weights(attn, norm, x)
+    with _bound_chunked_attention(attn.attention_function, attn):
+        _na_residual_w_chunked_op(x, scale, shift, *packed, attn.w_chunks)
+    return x
+
+
 def chunked(
     x: torch.Tensor,
     attn: NeighborhoodAttention3D,
@@ -890,12 +907,13 @@ def chunked(
     shift: torch.Tensor,
 ) -> torch.Tensor:
     """In-place W-chunked ``x += NA(modulate(norm(x)))`` with in-slab RoPE.
-    Opaque to Dynamo via ``ltx_core::na_residual_w_chunked``; NA uses
-    ``attn.attention_function`` (bound for the op body via contextvar).
+    Routes to fused Triton kernels on CUDA eager when available, and falls back
+    to ``ltx_core::na_residual_w_chunked`` under ``torch.compile`` or on CPU/non-Triton hosts.
     """
     if attn.w_chunks < 1:
         raise ValueError(f"w_chunks must be >= 1, got {attn.w_chunks}")
-    packed = _pack_residual_weights(attn, norm, x)
-    with _bound_chunked_attention(attn.attention_function, attn):
-        _na_residual_w_chunked_op(x, scale, shift, *packed, attn.w_chunks)
-    return x
+    if triton_chunked_attn_available() and x.is_cuda and not torch.compiler.is_compiling():
+        return fused_chunked_residual_attn(
+            x, attn, norm, scale, shift, fallback_fn=_chunked_eager_fallback
+        )
+    return _chunked_eager_fallback(x, attn, norm, scale, shift)
