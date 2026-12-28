@@ -4,9 +4,9 @@ import torch
 from ltx_core.tiling import create_tiles, identity_mapping_operation, split_by_count
 
 
-@pytest.mark.parametrize("width", [16, 24])
+@pytest.mark.parametrize("width", [24, 16, 10])
 def test_overlapping_tiles_preserve_constant_predictions(width: int) -> None:
-    # The eight-worker layout has triple overlaps at width 16 and only pairwise overlaps at 24.
+    # These widths give two-, three- and four-way overlaps in the eight-worker layout.
     shape = torch.Size([28, width])
     tiles = create_tiles(
         shape,
