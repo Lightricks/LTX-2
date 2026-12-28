@@ -39,6 +39,21 @@ data preparation, preprocessing, launch, and monitoring using these docs.
   use the [low VRAM config](configs/t2v_lora_low_vram.yaml) which enables INT8 quantization and other
   memory optimizations.
 
+## 📝 Citation
+
+If you use this trainer's IC-LoRA implementation in your research, please cite
+[AVControl: Efficient Framework for Training Audio-Visual Controls](https://arxiv.org/abs/2603.24793).
+
+```bibtex
+@article{benyosef2026avcontrol,
+  title     = {{AVControl}: Efficient Framework for Training Audio-Visual Controls},
+  author    = {Ben-Yosef, Matan and Halperin, Tavi and Ken Korem, Naomi and Salama, Mohammad and
+               Cain, Harel and Joseph, Asaf and Chen, Anthony and Jelercic, Urska and Bibi, Ofir},
+  journal   = {arXiv preprint arXiv:2603.24793},
+  year      = {2026}
+}
+```
+
 ## 🤝 Contributing
 
 Report bugs and request features through GitHub issues; contributions are welcome through pull requests.
