@@ -488,6 +488,15 @@ def identity_mapping_operation(
     for iv in intervals.intervals:
         out_slices.append(slice(iv.start, iv.end))
         masks.append(mask_1d(iv.end - iv.start, iv.left_ramp, iv.right_ramp))
+
+    # When a tile's ramps overlap, three or more tiles contribute and their weights can exceed one.
+    if not rectangular and any(iv.left_ramp + iv.right_ramp > iv.end - iv.start for iv in intervals.intervals):
+        totals = masks[0].new_zeros(max(iv.end for iv in intervals.intervals))
+        for region, mask in zip(out_slices, masks, strict=True):
+            totals[region] += mask
+        for region, mask in zip(out_slices, masks, strict=True):
+            mask.div_(totals[region])
+
     return out_slices, masks
 
 
