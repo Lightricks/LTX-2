@@ -316,7 +316,7 @@ def decode_audio_from_file(
 
     sample_rate = audio_stream.rate
     start_pts = int(start_time / audio_stream.time_base)
-    end_time = start_time + max_duration if max_duration else audio_stream.duration * audio_stream.time_base
+    end_time = start_time + max_duration if max_duration else None
     container.seek(start_pts, stream=audio_stream)
 
     samples = []
@@ -328,7 +328,7 @@ def decode_audio_from_file(
         frame_end = frame_time + frame.samples / frame.sample_rate
         if frame_end < start_time:
             continue
-        if frame_time > end_time:
+        if end_time is not None and frame_time > end_time:
             break
         if first_frame_time is None:
             first_frame_time = frame_time
